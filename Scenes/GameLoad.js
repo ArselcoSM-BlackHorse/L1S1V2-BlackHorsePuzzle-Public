@@ -63,7 +63,7 @@ window.GameLoad.preloadAllAssets = function(scene) {
   // Future: scene.load.image('starDiamondHorse', './Puzzle-Assets/UI/GM. Star Diamond Black Horse.png');
     scene.load.image('lv01Puzzle10', './Puzzle-Assets/UI/GM L01_10 Puzzle.webp');
     scene.load.image('lv01Puzzle20', './Puzzle-Assets/UI/GM L01_20 Puzzle.webp');
-    scene.load.image('paypalQR', `${window.BACKEND_URL}/assets/UI/Black_Horse_Pu_qrcode.png`);
+    scene.load.image('paypalQR', `${window.BACKEND_URL}/assets/UI/Black_Horse_Pu_qrcode.webp`);
   //this.load.audio('gameoverSound', './Puzzle-Assets/Sfx/scenes/game-over-elements-impact.mp3'); // utk 20 Puzzle
     scene.load.image('textGlow02', './Puzzle-Assets/UI/Sp Text Level 02 Glow.webp');
     scene.load.image('hexSlot01', './Puzzle-Assets/UI/GM Slot Hexa01.webp');
