@@ -30,12 +30,17 @@
 <meta name="twitter:image" content="https://bhimbie.com/LogoBlackHorse.webp" />
 
 <!-- Google Analytics 4 -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-450GK97487"></script>
 <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-450GK97487');
+  if (!new URLSearchParams(window.location.search).has('sandbox')) {
+    const analytics = document.createElement('script');
+    analytics.async = true;
+    analytics.src = 'https://www.googletagmanager.com/gtag/js?id=G-450GK97487';
+    document.head.appendChild(analytics);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function(){ window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', 'G-450GK97487');
+  }
 </script>
 
 <!-- ✅ FAVICONS: yang lama -->
@@ -52,6 +57,14 @@
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
     <script src="./configURL.js"></script>
+    <script src="./sandboxRoundOneBootstrap.js"></script>
+    <script>
+      if (new URLSearchParams(window.location.search).has('sandbox') && !window.SandboxRuntime) {
+        window.SandboxRuntime = { mode: 'sandbox', roundOneTrial: true };
+        window.BACKEND_URL = '';
+        window.SandboxBootstrapError = 'Sandbox test bootstrap could not be loaded.';
+      }
+    </script>
     <script>
     // Tambahkan script deteksi Samsung di bawah favicon
       document.addEventListener('DOMContentLoaded', function() {
@@ -65,7 +78,9 @@
     // === LOGIN UI SYNC ===
     document.addEventListener('DOMContentLoaded', function() {
       //const email = localStorage.getItem("email");
-      const isLoggedIn = localStorage.getItem("user_logged_in") === "true";
+      const isLoggedIn = window.SandboxRuntime?.mode === 'sandbox'
+        ? !!window.SandboxRuntime.client
+        : localStorage.getItem("user_logged_in") === "true";
       const logoutBtn = document.getElementById("logoutBtn");
 
       window.setLoginBoxVisibility = function(visible) {
@@ -531,7 +546,7 @@
 
 <script>
 // 🔧 Service Worker Registration - Seri 1
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && window.SandboxRuntime?.mode !== 'sandbox') {
   window.addEventListener('load', () => {
     //navigator.serviceWorker.register('/service-worker.js') // ini root utama sedangkan file service-worker.js ada di folder L1S1V2 (https://arselcosm-blackhorse.github.io/L1S1V2-BlackHorsePuzzle-Public/service-worker.js)
     navigator.serviceWorker.register('./service-worker.js') // tambah titik akses ke folder https://arselcosm-blackhorse.github.io/L1S1V2-BlackHorsePuzzle-Public/service-worker.js
@@ -566,10 +581,12 @@ if ('serviceWorker' in navigator) {
 }
 
 //======================================================================================
-const email = localStorage.getItem("email");
+const email = window.SandboxRuntime?.mode === 'sandbox' ? null : localStorage.getItem("email");
 
 // Deklarasi variabel utama
-let userData = JSON.parse(localStorage.getItem(`gameData-${email}`)) || {};
+let userData = window.SandboxRuntime?.mode === 'sandbox'
+  ? {}
+  : JSON.parse(localStorage.getItem(`gameData-${email}`)) || {};
 
 
 // Pastikan gameProgress selalu ada
@@ -583,6 +600,9 @@ if (!userData.gameProgress) {
 
 // Fungsi cek status pembayaran dari backend (lengkap)
 window.checkPaymentStatusFromBackend = async function(email) {
+  if (window.SandboxRuntime?.mode === 'sandbox') {
+    throw new Error('Live payment checks are unavailable in Sandbox');
+  }
   try {
     console.log('🔍 Checking payment status for:', email);
     //const encodedEmail = encodeURIComponent(email);
@@ -677,6 +697,9 @@ window.checkPaymentStatus = async function(email) {
 // This function updates the game payment status and UI based on the payment state
 // ✅ ENHANCED GAME PAYMENT STATUS UPDATE WITH isPaid FLAG:
 window.updateGamePaymentStatus = function(isPaid, method = null, additionalData = {}) {
+  if (window.SandboxRuntime?.mode === 'sandbox') {
+    throw new Error('Live payment updates are unavailable in Sandbox');
+  }
   const scene = window.getLevel01SceneSafe?.();
   
   // ✏️ [PERBAIKAN 1]: Tambahkan pengecekan `scene.sys.isActive()` agar dipastikan scene murni aktif dan tidak sedang hancur/di-stop.
@@ -914,7 +937,9 @@ const entranceGameBtn = document.getElementById('entranceGameBtn');
       console.log('✅ Tombol entrance diklik');
       document.getElementById('landingOverlay').style.display = 'none';
 
-      const isLoggedIn = localStorage.getItem("user_logged_in") === "true";
+      const isLoggedIn = window.SandboxRuntime?.mode === 'sandbox'
+        ? !!window.SandboxRuntime.client
+        : localStorage.getItem("user_logged_in") === "true";
       window.setLoginBoxVisibility?.(!isLoggedIn);
 
       //document.getElementById('loginBox').style.display = 'block';
@@ -1202,12 +1227,21 @@ const entranceGameBtn = document.getElementById('entranceGameBtn');
 
     (async () => {
       try {
+        if (window.SandboxBootstrapError) throw new Error(window.SandboxBootstrapError);
+        if (window.SandboxRuntime?.mode === 'sandbox') {
+          await loadScriptWithFallback([`${window.BACKEND_URL}/sandbox-client/sandboxProgressClient.js`]);
+          await loadScriptWithFallback([`${window.BACKEND_URL}/sandbox-client/sandboxScorePresentation.js`]);
+        }
         for (const sources of sceneScriptSources) {
           await loadScriptWithFallback(sources);
         }
         await loadScriptWithFallback(['./main.js']);
       } catch (error) {
         console.error('❌ Scene script loader failed:', error);
+        if (window.SandboxRuntime?.mode === 'sandbox') {
+          const loader = document.getElementById('loader');
+          if (loader) loader.textContent = 'Sandbox test could not start. Please check the Development configuration.';
+        }
       }
     })();
     </script>
@@ -1229,6 +1263,7 @@ const entranceGameBtn = document.getElementById('entranceGameBtn');
 
 // ✅ SAFE EMERGENCY SAVE ON BEFOREUNLOAD (DI LUAR CLASS)
 window.addEventListener('beforeunload', () => {
+  if (window.SandboxRuntime?.mode === 'sandbox') return;
   const email = localStorage.getItem("email");
   if (!email) return;
   
@@ -1264,6 +1299,9 @@ window.addEventListener('beforeunload', () => {
 
 // Tambahkan di index.html, sebelum dipakai
 window.syncProgressFromBackend = async function(email) {
+ if (window.SandboxRuntime?.mode === 'sandbox') {
+    throw new Error('Legacy progress synchronization is unavailable in Sandbox');
+ }
  try {
     console.log('🔄 Syncing progress from backend for:', email);
     const localData = JSON.parse(localStorage.getItem(`gameData-${email}`) || '{}') || {};
@@ -1801,6 +1839,10 @@ let paymentCheckInterval = null;
   document.getElementById("loginBtn").onclick = async function(event) {
   event.preventDefault();
   event.stopPropagation();
+  if (window.SandboxRuntime?.mode === 'sandbox') {
+    alert('Sandbox login is not ready yet. Please wait for the game to load.');
+    return;
+  }
  
   const inputEmail = document.getElementById('emailInput').value.trim();
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -1904,6 +1946,10 @@ try {
 // ✅ ENHANCED VERIFICATION HANDLER:
  // Handler tombol Verify
   document.getElementById("verifyBtn").onclick = async function() {
+  if (window.SandboxRuntime?.mode === 'sandbox') {
+    alert('Sandbox login is not ready yet. Please wait for the game to load.');
+    return;
+  }
   const email = document.getElementById('emailInput').value.trim();
   const raw = document.getElementById('verificationCodeInput').value || '';
   const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, ''); // normalisasi OTP 
@@ -1970,6 +2016,10 @@ async function checkEmailVerifiedFromBackend(email) {
 
 //RESEND VERIFICATION BUTTON HANDLER
 document.getElementById("resendVerificationBtn").onclick = async function() {
+  if (window.SandboxRuntime?.mode === 'sandbox') {
+    alert('Sandbox login is not ready yet. Please wait for the game to load.');
+    return;
+  }
   const email = document.getElementById('emailInput').value.trim();
   if (!email) {
     alert('Please enter your email address!');
@@ -2221,6 +2271,7 @@ function showLoginForm() {
 //-------------------------------------------------------------------------------------------
 // ✅ ENHANCED DOMCONTENTLOADED WITH level01Score MANAGEMENT:
 window.addEventListener('DOMContentLoaded', async function() {
+  if (window.SandboxRuntime?.mode === 'sandbox') return;
   
   const email = localStorage.getItem("email");
   let userData = JSON.parse(localStorage.getItem(`gameData-${email}`)) || {};
@@ -2333,6 +2384,10 @@ if (window.Phaser && window.game && window.game.scene) {
 
   // ✅ ENHANCED LOGOUT BUTTON:
   document.getElementById("logoutBtn").onclick = async function() {
+    if (window.SandboxRuntime?.mode === 'sandbox') {
+      alert('Sandbox logout is not ready here. Please return to the Sandbox login screen.');
+      return;
+    }
     // Hentikan autoSaveInterval jika scene masih aktif (autoSaveInterval ada di Level01Scene line 156)
      const level01 = window.game?.scene?.getScene('Level01Scene');
      if (level01 && level01.autoSaveInterval) clearInterval(level01.autoSaveInterval);
@@ -2885,6 +2940,7 @@ window.lockPlayAndShowGameOver = function(retry = 0) {
 
 
 document.addEventListener('visibilitychange', async () => {
+  if (window.SandboxRuntime?.mode === 'sandbox') return;
   if (document.visibilityState === 'visible') {
     // 2. Sync payment status
     const email = localStorage.getItem('email');
